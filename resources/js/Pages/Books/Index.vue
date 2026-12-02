@@ -81,39 +81,54 @@ onBeforeUnmount(() => {
 
 <template>
     <AuthenticatedLayout>
-        <h1>Data Buku</h1>
+        <div class="p-4">
+            <h1 class="text-xl font-bold">Data Buku</h1>
 
-        <div v-if="$page.props.flash.success" style="color: green;">
-            {{ $page.props.flash.success }}
+            <div v-if="$page.props.flash.success" class="my-2 text-green-700">
+                {{ $page.props.flash.success }}
+            </div>
+
+            <div class="my-3 flex items-center gap-3">
+                <Link href="/books/create">+ Tambah Buku</Link>
+                <input v-model="keyword" type="text" placeholder="Ketik judul atau pengarang...">
+                <span v-if="sedangMencari" class="text-gray-500">Mencari...</span>
+            </div>
+
+            <div v-if="pesanError" class="my-2 text-red-600">{{ pesanError }}</div>
+
+            <table class="border-collapse">
+                <thead>
+                    <tr>
+                        <th class="border px-3 py-2">Kode</th>
+                        <th class="border px-3 py-2">Judul</th>
+                        <th class="border px-3 py-2">Pengarang</th>
+                        <th class="border px-3 py-2">Stok</th>
+                        <th class="border px-3 py-2">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr v-for="book in daftarBuku" :key="book.id">
+                        <td class="border px-3 py-2">{{ book.kode_buku }}</td>
+                        <td class="border px-3 py-2">{{ book.judul }}</td>
+                        <td class="border px-3 py-2">{{ book.pengarang }}</td>
+                        <td class="border px-3 py-2">{{ book.stok }}</td>
+                        <td class="border px-3 py-2">
+                            <Link :href="`/books/${book.id}/edit`" class="mr-3">Edit</Link>
+                            <button @click="hapus(book.id)">Hapus</button>
+                        </td>
+                    </tr>
+                    <tr v-if="daftarBuku.length === 0">
+                        <td colspan="5" class="border px-3 py-2">Tidak ada buku yang ditemukan.</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <div v-if="hasilCari === null" class="mt-3 flex gap-3">
+                <template v-for="link in books.links" :key="link.label">
+                    <Link v-if="link.url" :href="link.url" v-html="link.label" />
+                    <span v-else v-html="link.label" class="text-gray-400" />
+                </template>
+            </div>
         </div>
-
-        <Link href="/books/create">+ Tambah Buku</Link>
-
-        <input v-model="keyword" type="text" placeholder="Ketik judul atau pengarang...">
-        <span v-if="sedangMencari">Mencari...</span>
-        <p v-if="pesanError">{{ pesanError }}</p>
-
-        <table>
-            <thead>
-                <tr>
-                    <th>Kode</th><th>Judul</th><th>Pengarang</th><th>Stok</th><th>Aksi</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr v-for="book in daftarBuku" :key="book.id">
-                    <td>{{ book.kode_buku }}</td>
-                    <td>{{ book.judul }}</td>
-                    <td>{{ book.pengarang }}</td>
-                    <td>{{ book.stok }}</td>
-                    <td>
-                        <Link :href="`/books/${book.id}/edit`">Edit</Link>
-                        <button @click="hapus(book.id)">Hapus</button>
-                    </td>
-                </tr>
-                <tr v-if="daftarBuku.length === 0">
-                    <td colspan="5">Tidak ada buku yang ditemukan.</td>
-                </tr>
-            </tbody>
-        </table>
     </AuthenticatedLayout>
 </template>
