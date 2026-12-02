@@ -5,14 +5,15 @@ use App\Http\Controllers\HomeController;
 use App\Http\Controllers\BookController;
 use App\Http\Controllers\MemberController;
 use App\Http\Controllers\LoanController;
+use App\Http\Controllers\DashboardController;
 
 Route::get('/', [HomeController::class, 'index']);
 Route::get('/tentang', [HomeController::class, 'tentang']);
 Route::get('/kontak', [HomeController::class, 'kontak']);
 
-Route::middleware(['auth'])->group(function () {
-    Route::get('/dashboard', [BookController::class, 'index'])->name('dashboard');
-});
+Route::get('/dashboard', [DashboardController::class, 'index'])
+    ->middleware(['auth', 'verified'])
+    ->name('dashboard');
 
 Route::middleware(['auth'])->group(function () {
     // Route AJAX HARUS di atas Route::resource
@@ -32,6 +33,9 @@ Route::middleware(['auth'])->group(function () {
     Route::resource('members', MemberController::class);
 
     Route::resource('loans', LoanController::class)->only(['index', 'create', 'store']);
+
+    Route::patch('loans/{loan}/kembalikan', [LoanController::class, 'kembalikan'])
+        ->name('loans.kembalikan');
 });  
 Route::get('/profile', [BookController::class, 'index'])->name('profile.edit');
 

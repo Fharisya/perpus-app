@@ -51,7 +51,7 @@ function submit() {
                 </div>
 
                 <p class="text-gray-500">
-                    Tanggal pinjam otomatis hari ini. Jatuh tempo otomatis 7 hari setelah tanggal pinjam.
+                    Tanggal pinjam otomatis hari ini. Jatuh tempo otomatis 14 hari setelah tanggal pinjam.
                 </p>
 
                 <button type="submit" :disabled="form.processing">Simpan Peminjaman</button>
