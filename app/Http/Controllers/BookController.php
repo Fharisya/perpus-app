@@ -26,6 +26,31 @@ class BookController extends Controller
         ]);
     }
 
+    public function cekKode(Request $request)
+    {
+        $kode = $request->query('kode_buku', '');
+
+        $sudahDipakai = Book::where('kode_buku', $kode)->exists();
+
+        return response()->json(['tersedia' => ! $sudahDipakai]);
+    }
+
+    public function search(Request $request)
+    {
+        $kataKunci = $request->query('q', '');
+
+        $books = Book::where(function ($query) use ($kataKunci) {
+                $query->where('judul', 'like', "%{$kataKunci}%")
+                    ->orWhere('pengarang', 'like', "%{$kataKunci}%")
+                    ->orWhere('penerbit', 'like',"%{$kataKunci}%" );
+            })
+            ->latest()
+            ->limit(10)
+            ->get(['id', 'kode_buku', 'judul', 'pengarang', 'stok']);
+
+        return response()->json($books);
+    }
+
     public function create()
     {
         // Menampilkan halaman formulir tambah buku.

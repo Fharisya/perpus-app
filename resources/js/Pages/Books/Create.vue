@@ -1,6 +1,8 @@
 <script setup>
-import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
-import { useForm, Link } from '@inertiajs/vue3'
+import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import { Link, useForm } from '@inertiajs/vue3';
+import { ref, watch, onBeforeUnmount } from 'vue';
+import axios from 'axios';
 
 const form = useForm({
     kode_buku: '',
@@ -9,10 +11,53 @@ const form = useForm({
     penerbit: '',
     tahun: '',
     stok: 0,
-})
+});
+
+const statusKode = ref('');
+let timerKode = null;
+let permintaanKode = null;
+
+async function periksaKode() {
+    if (permintaanKode) {
+        permintaanKode.abort();
+    }
+    permintaanKode = new AbortController();
+    statusKode.value = 'memeriksa';
+    try {
+        const respons = await axios.get(route('books.cek-kode'), {
+            params: { kode_buku: form.kode_buku.trim() },
+            signal: permintaanKode.signal,
+        });
+        statusKode.value = respons.data.tersedia ? 'tersedia' : 'terpakai';
+    } catch (error) {
+        if (axios.isCancel(error)) {
+            return;
+        }
+        statusKode.value = 'gagal';
+    }
+}
+
+watch(() => form.kode_buku, (nilai) => {
+    clearTimeout(timerKode);
+    if (!nilai || nilai.trim() === '') {
+        if (permintaanKode) {
+            permintaanKode.abort();
+        }
+        statusKode.value = '';
+        return;
+    }
+    timerKode = setTimeout(periksaKode, 500);
+});
+
+onBeforeUnmount(() => {
+    clearTimeout(timerKode);
+    if (permintaanKode) {
+        permintaanKode.abort();
+    }
+});
 
 function submit() {
-    form.post(route('books.store'))
+    form.post(route('books.store'));
 }
 </script>
 
@@ -33,6 +78,18 @@ function submit() {
                         class="w-full rounded border border-gray-300 p-2"
                         required
                     />
+                    <div v-if="statusKode === 'memeriksa'" class="mt-1 text-sm text-gray-500">
+                        Memeriksa kode buku...
+                    </div>
+                    <div v-else-if="statusKode === 'tersedia'" class="mt-1 text-sm text-green-700">
+                        Kode buku tersedia.
+                    </div>
+                    <div v-else-if="statusKode === 'terpakai'" class="mt-1 text-sm text-red-600">
+                        Kode buku sudah dipakai.
+                    </div>
+                    <div v-else-if="statusKode === 'gagal'" class="mt-1 text-sm text-yellow-700">
+                        Pemeriksaan otomatis gagal.
+                    </div>
                     <span
                         v-if="form.errors.kode_buku"
                         class="text-sm text-red-600"
@@ -125,7 +182,7 @@ function submit() {
                 <div class="flex gap-3 pt-2">
                     <button
                         type="submit"
-                        :disabled="form.processing"
+                        :disabled="form.processing || statusKode === 'terpakai'"
                         class="rounded bg-blue-600 px-4 py-2 text-white hover:bg-blue-700 disabled:opacity-50"
                     >
                         {{ form.processing ? 'Menyimpan...' : 'Simpan' }}

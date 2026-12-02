@@ -22,6 +22,37 @@ class MemberController extends Controller
         ]);
     }
 
+    public function search(Request $request)
+    {
+        $kataKunci = $request->query('q', '');
+
+        $members = Member::where(function ($query) use ($kataKunci) {
+                $query->where('nama', 'like', "%{$kataKunci}%")
+                    ->orWhere('nis_nim', 'like', "%{$kataKunci}%");
+            })
+            ->latest()
+            ->limit(10)
+            ->get(['id', 'nama', 'nis_nim', 'no_hp', 'foto']);   // foto ikut dikirim
+
+        return response()->json($members);
+    }
+
+    public function cekNis(Request $request)
+    {
+        $nisNim = $request->query('nis_nim', '');
+        $abaikanId = $request->query('abaikan');   // id anggota yang sedang diedit
+
+        $sudahDipakai = Member::where('nis_nim', $nisNim)
+            ->when($abaikanId, function ($query, $id) {
+                $query->where('id', '!=', $id);    // jangan hitung dirinya sendiri
+            })
+            ->exists();
+
+        return response()->json([
+            'tersedia' => ! $sudahDipakai,
+        ]);
+    }
+
     public function create()
     {
         return inertia('Members/Create');
